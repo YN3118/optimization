@@ -61,10 +61,10 @@ Population AREX::generateOffspring(const Population &population, const Parameter
   vector<vector<int>> fronts = nsga2.fastNonDominatedSort(offspring);
   for (const auto &front : fronts)
   {
-    nsga2.assignCrowdingDistance(offspring, front);
+    nsga2.assignCrowdingDistance(offspring, front, param);
   }
 
-  // updateAlpha(offspring, param);
+  updateAlpha(offspring, param);
   return offspring;
 }
 
@@ -245,7 +245,7 @@ Individual AREX::generateChild(const vector<double> &descent_center, const vecto
   {
     child.x[d] = descent_center[d];
   }
-  double stddev = sqrt(1.0 / static_cast<double>(param.dimension));
+  double stddev = sqrt(1.0 / static_cast<double>(param.dimension + 1));
   for (int j = 0; j < parent_count_; j++)
   {
     eps[j] = random.normal(0.0, stddev);

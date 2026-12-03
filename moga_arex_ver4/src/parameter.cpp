@@ -146,6 +146,7 @@ void Parameter::setBounds()
     for (int i = 0; i < dimension; i++)
     {
       min_value[i] = 0.0;
+      // min_value[i] = i + 1.0;
       max_value[i] = 2.0 * (i + 1);
     }
   }

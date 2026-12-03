@@ -16,9 +16,9 @@ public:
   // 非優越ソート
   vector<vector<int>> fastNonDominatedSort(Population &population) const;
   // 混雑距離計算
-  void assignCrowdingDistance(Population &population, const vector<int> &front) const;
+  void assignCrowdingDistance(Population &population, const vector<int> &front, const Parameter &param) const;
   // 次世代に残す個体を選択し，集団として保存
-  Population environmentalSelection(Population &combined, int next_population_size) const;
+  Population environmentalSelection(Population &combined, int next_population_size, const Parameter &param) const;
   // 優越判定
   bool isBetter(const Individual &a, const Individual &b) const;
 };

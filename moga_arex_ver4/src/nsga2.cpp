@@ -93,54 +93,75 @@ vector<vector<int>> NSGA2::fastNonDominatedSort(Population &population) const
   return fronts;
 }
 
-void NSGA2::assignCrowdingDistance(Population &population, const vector<int> &front) const
+// 混雑距離計算を変更(12/3)
+void NSGA2::assignCrowdingDistance(Population &population, const vector<int> &front, const Parameter &param) const
 {
   const int front_size = static_cast<int>(front.size());
+
   if (front_size == 0)
   {
     return;
   }
-  if (front_size <= 2)
+
+  // populationの設計変数を正規化
+  vector<Individual> normalize_population;
+  normalize_population.reserve(population.individuals().size());
+  normalize_population = population.individuals();
+
+  for (int i = 0; i < normalize_population.size(); i++)
   {
-    for (int index : front)
+    for (int d = 0; d < param.dimension; d++)
     {
-      population[index].crowding_distance =
-          numeric_limits<double>::infinity();
+      normalize_population[i].x[d] = (normalize_population[i].x[d] - param.min_value[d]) / (param.max_value[d] - param.min_value[d]);
     }
-    return;
   }
+
+  const int variable_count =
+      static_cast<int>(normalize_population[front[0]].x.size());
+
+  if (variable_count == 0)
+  {
+    throw runtime_error(
+        "NSGA2::assignCrowdingDistance: design variable y is empty.");
+  }
+
+  // このfrontに属する個体の設計変数重心
+  vector<double> centroid(variable_count, 0.0);
+
   for (int index : front)
   {
-    population[index].crowding_distance = 0.0;
+    if (static_cast<int>(normalize_population[index].x.size()) != variable_count)
+    {
+      throw runtime_error(
+          "NSGA2::assignCrowdingDistance: y size mismatch.");
+    }
+
+    for (int j = 0; j < variable_count; ++j)
+    {
+      centroid[j] += normalize_population[index].x[j];
+    }
   }
-  const int objective_count = population[front[0]].objectiveCount();
-  for (int m = 0; m < objective_count; m++)
+
+  for (int j = 0; j < variable_count; ++j)
   {
-    vector<int> sorted_front = front;
-    sort(sorted_front.begin(), sorted_front.end(), [&](int a, int b)
-              { return population[a].f[m] < population[b].f[m]; });
+    centroid[j] /= static_cast<double>(front_size);
+  }
 
-    const double f_min = population[sorted_front.front()].f[m];
-    const double f_max = population[sorted_front.back()].f[m];
+  // 重心から各個体までのユークリッド距離
+  for (int index : front)
+  {
+    double squared_distance = 0.0;
 
-    // 端の個体の距離は無限大に設定
-    population[sorted_front.front()].crowding_distance = numeric_limits<double>::infinity();
-    population[sorted_front.back()].crowding_distance = numeric_limits<double>::infinity();
-
-    if (f_max == f_min)
+    for (int j = 0; j < variable_count; ++j)
     {
-      continue;
+      const double difference =
+          normalize_population[index].x[j] - centroid[j];
+
+      squared_distance += difference * difference;
     }
 
-    for (int i = 1; i < front_size - 1; i++)
-    {
-      const int current = sorted_front[i];
-      const int previous = sorted_front[i - 1];
-      const int next = sorted_front[i + 1];
-
-      population[current].crowding_distance +=
-          (population[next].f[m] - population[previous].f[m]) / (f_max - f_min);
-    }
+    population[index].crowding_distance =
+        sqrt(squared_distance);
   }
 }
 
@@ -154,7 +175,7 @@ bool NSGA2::isBetter(const Individual &a, const Individual &b) const
   return a.crowding_distance > b.crowding_distance;
 }
 
-Population NSGA2::environmentalSelection(Population &combined, int next_population_size) const
+Population NSGA2::environmentalSelection(Population &combined, int next_population_size, const Parameter &param) const
 {
   if (next_population_size <= 0)
   {
@@ -168,7 +189,7 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
   {
     if (next_population.size() + static_cast<int>(front.size()) <= next_population_size)
     {
-      assignCrowdingDistance(combined, front);
+      assignCrowdingDistance(combined, front, param);
 
       for (int index : front)
       {
@@ -177,7 +198,7 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
     }
     else
     {
-      assignCrowdingDistance(combined, front);
+      assignCrowdingDistance(combined, front, param);
       vector<int> sorted_front = front;
       sort(sorted_front.begin(), sorted_front.end(), [&](int a, int b)
                 { return combined[a].crowding_distance > combined[b].crowding_distance; });

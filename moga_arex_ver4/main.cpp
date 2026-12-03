@@ -1,5 +1,4 @@
 #include <ctime>
-#include <iostream>
 
 #include "parameter.hpp"
 #include "random.hpp"
@@ -36,7 +35,8 @@ int main(int argc, char *argv[])
 
     population = nsga2.environmentalSelection(
         population,
-        param.pop_size);
+        param.pop_size,
+        param);
 
     Population initial_population = population;
 
@@ -77,7 +77,8 @@ int main(int argc, char *argv[])
 
         population = nsga2.environmentalSelection(
             combined,
-            param.pop_size);
+            param.pop_size,
+            param);
 
         generation_count = gen + 1;
 
