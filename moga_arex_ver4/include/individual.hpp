@@ -16,6 +16,7 @@ public:
   // NSGA2用の変数
   int rank;                 // ランク
   double crowding_distance; // 混雑距離
+  double rare;              // 珍しさ
 
   bool evaluated; // 評価済みフラグ
 
@@ -24,6 +25,7 @@ public:
       : constraint_violation(0.0),
         rank(-1),
         crowding_distance(0.0),
+        rare(0.0),
         evaluated(false)
   {
   }
@@ -35,6 +37,7 @@ public:
         constraint_violation(0.0),
         rank(-1),
         crowding_distance(0.0),
+        rare(0.0),
         evaluated(false)
   {
     if (dimension <= 0)
@@ -73,6 +76,7 @@ public:
     constraint_violation = 0.0;
     rank = -1;
     crowding_distance = 0.0;
+    rare = 0.0;
     evaluated = false;
   }
 

@@ -59,5 +59,4 @@ Population mergePopulation(const Population &a, const Population &b);
 
 
 
-// 関数の中身はcppファイルに書く
 #endif
