@@ -16,6 +16,7 @@ class Entropy
 {
 private:
   int B = 10; // 分割数
+  int k = 5;  // k近傍
 
 public:
   Entropy();
@@ -34,7 +35,7 @@ public:
 
   // k近傍距離を用いて，個体の新規性を計算
   // エントロピーだけでは変数の組み合わせを考慮することができない
-  vector<double> calc_Niraw(const vector<Individual> &individuals) const;
+  vector<double> calc_Niraw(const vector<Individual> &individuals, const Parameter &param) const;
 };
 
 #endif

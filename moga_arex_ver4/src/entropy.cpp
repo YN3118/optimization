@@ -105,8 +105,41 @@ vector<double> Entropy::calc_Eiraw(const vector<Individual> &individuals, const 
 }
 
 // k近傍距離で新規性を計算
-vector<double> calc_Niraw(const vector<Individual> &individuals)
+vector<double> Entropy::calc_Niraw(const vector<Individual> &individuals, const Parameter &param) const
 {
-  // 個体数 × 次元数のvectorを生成
-  vector<vector<double>> d(individuals.size(),vector<double>(individuals[0].x.size()));
+  // 個体数 × 個体数のvectorを生成
+  vector<vector<double>> d(individuals.size(), vector<double>(individuals.size()));
+  vector<vector<double>> nomal = nomaralize(individuals, param);
+  for (int i = 0; i < d.size(); i++)
+  {
+    for (int j = 0; j < d[i].size(); j++)
+    {
+      if (i == j)
+      {
+        d[i][j] = 0;
+        break;
+      }
+      else
+      {
+        double sum = 0.0;
+        for (int k = 0; k < param.dimension; k++)
+        {
+          sum += pow(nomal[k][i] - nomal[k][j], 2);
+        }
+        d[i][j] = sum;
+      }
+    }
+  }
+
+  // dを個体毎にソートし，近いk個体を用いてNirawを計算
+  vector<double> Niraw(d.size(), 0.0);
+  for (int i = 0; i < d.size(); i++)
+  {
+    sort(d[i].begin(), d[i].end());
+    for (int j = 0; j < k; j++)
+    {
+      Niraw[i] += d[i][j] / k;
+    }
+  }
+  return Niraw;
 }
