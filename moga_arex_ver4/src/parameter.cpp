@@ -1,6 +1,6 @@
 #ifndef _PARAMETER_CPP_
 #define _PARAMETER_CPP_
-#include "parameter.hpp"
+#include "moga_arex_ver4/include/parameter.hpp"
 
 // コンストラクタ
 Parameter::Parameter()
@@ -17,6 +17,7 @@ Parameter::Parameter()
       fn("WFG1"),
       min_value(dimension, 0.0),
       max_value(dimension, 0.0),
+      weight(0.5),
       snapshot_interval(100)
 {
   // calcDerived();

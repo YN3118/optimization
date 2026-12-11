@@ -31,6 +31,9 @@ public:
     int k; // 位置決定のパラメータ
     int l; // 距離決定パラメータ
 
+    // エントロピーの重み(default: 0.5)
+    double weight;
+
     // コンストラクタ
     Parameter();
 

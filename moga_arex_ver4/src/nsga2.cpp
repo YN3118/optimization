@@ -1,4 +1,4 @@
-#include "nsga2.hpp"
+#include "moga_arex_ver4/include/nsga2.hpp"
 
 bool NSGA2::dominates(const Individual &a, const Individual &b) const
 {
@@ -93,75 +93,77 @@ vector<vector<int>> NSGA2::fastNonDominatedSort(Population &population) const
   return fronts;
 }
 
-// 混雑距離計算を変更(12/3)
 void NSGA2::assignCrowdingDistance(Population &population, const vector<int> &front, const Parameter &param) const
 {
   const int front_size = static_cast<int>(front.size());
-
   if (front_size == 0)
   {
     return;
   }
-
-  // populationの設計変数を正規化
-  vector<Individual> normalize_population;
-  normalize_population.reserve(population.individuals().size());
-  normalize_population = population.individuals();
-
-  for (int i = 0; i < normalize_population.size(); i++)
+  if (front_size <= 2)
   {
-    for (int d = 0; d < param.dimension; d++)
+    for (int index : front)
     {
-      normalize_population[i].x[d] = (normalize_population[i].x[d] - param.min_value[d]) / (param.max_value[d] - param.min_value[d]);
+      population[index].crowding_distance =
+          numeric_limits<double>::infinity();
     }
+    return;
   }
-
-  const int variable_count =
-      static_cast<int>(normalize_population[front[0]].x.size());
-
-  if (variable_count == 0)
-  {
-    throw runtime_error(
-        "NSGA2::assignCrowdingDistance: design variable y is empty.");
-  }
-
-  // このfrontに属する個体の設計変数重心
-  vector<double> centroid(variable_count, 0.0);
-
   for (int index : front)
   {
-    if (static_cast<int>(normalize_population[index].x.size()) != variable_count)
+    population[index].crowding_distance = 0.0;
+  }
+  const int objective_count = population[front[0]].objectiveCount();
+  for (int m = 0; m < objective_count; m++)
+  {
+    vector<int> sorted_front = front;
+    sort(sorted_front.begin(), sorted_front.end(), [&](int a, int b)
+         { return population[a].f[m] < population[b].f[m]; });
+
+    const double f_min = population[sorted_front.front()].f[m];
+    const double f_max = population[sorted_front.back()].f[m];
+
+    // 端の個体の距離は無限大に設定
+    population[sorted_front.front()].crowding_distance = numeric_limits<double>::infinity();
+    population[sorted_front.back()].crowding_distance = numeric_limits<double>::infinity();
+
+    if (f_max == f_min)
     {
-      throw runtime_error(
-          "NSGA2::assignCrowdingDistance: y size mismatch.");
+      continue;
     }
 
-    for (int j = 0; j < variable_count; ++j)
+    for (int i = 1; i < front_size - 1; i++)
     {
-      centroid[j] += normalize_population[index].x[j];
+      const int current = sorted_front[i];
+      const int previous = sorted_front[i - 1];
+      const int next = sorted_front[i + 1];
+
+      population[current].crowding_distance +=
+          (population[next].f[m] - population[previous].f[m]) / (f_max - f_min);
     }
   }
+}
 
-  for (int j = 0; j < variable_count; ++j)
+// 珍しさを計算
+void NSGA2::assignRare(Population &population, const Parameter &param) const
+{
+  Entropy entropy;
+  vector<Individual> individuals;
+  individuals.reserve(population.size());
+  individuals = population.individuals();
+  vector<double> Eiraw(individuals.size(), 0.0);
+  vector<double> Niraw(individuals.size(), 0.0);
+  Eiraw = entropy.calc_Eiraw(individuals, param);
+  Niraw = entropy.calc_Niraw(individuals, param);
+
+  // EirawとNirawをmin_max正規化して，スケールをそろえる
+  Eiraw = minmax_Nomalize(Eiraw);
+  Niraw = minmax_Nomalize(Niraw);
+
+  // EirawとNirawに重みをつけてrareに代入
+  for (int i = 0; i < population.size(); i++)
   {
-    centroid[j] /= static_cast<double>(front_size);
-  }
-
-  // 重心から各個体までのユークリッド距離
-  for (int index : front)
-  {
-    double squared_distance = 0.0;
-
-    for (int j = 0; j < variable_count; ++j)
-    {
-      const double difference =
-          normalize_population[index].x[j] - centroid[j];
-
-      squared_distance += difference * difference;
-    }
-
-    population[index].crowding_distance =
-        sqrt(squared_distance);
+    population.at(i).rare = (Eiraw[i] * param.weight) + (Niraw[i] * (1.0 - param.weight));
   }
 }
 
@@ -201,7 +203,7 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
       assignCrowdingDistance(combined, front, param);
       vector<int> sorted_front = front;
       sort(sorted_front.begin(), sorted_front.end(), [&](int a, int b)
-                { return combined[a].crowding_distance > combined[b].crowding_distance; });
+           { return combined[a].crowding_distance > combined[b].crowding_distance; });
 
       const int remaining = next_population_size - next_population.size();
 
@@ -215,4 +217,17 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
   }
 
   return next_population;
+}
+
+// minmax正規化
+vector<double> minmax_Nomalize(vector<double> &a)
+{
+  double min = *min_element(a.begin(), a.end());
+  double max = *max_element(a.begin(), a.end());
+
+  for (int i = 0; i < a.size(); i++)
+  {
+    a[i] = (a[i] - min) / (max - min);
+  }
+  return a;
 }
