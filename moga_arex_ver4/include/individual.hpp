@@ -17,6 +17,7 @@ public:
   int rank;                 // ランク
   double crowding_distance; // 混雑距離
   double rare;              // 珍しさ
+  double score;             // 混雑距離と珍しさに基づいたスコアを定義する
 
   bool evaluated; // 評価済みフラグ
 
@@ -26,6 +27,7 @@ public:
         rank(-1),
         crowding_distance(0.0),
         rare(0.0),
+        score(0.0),
         evaluated(false)
   {
   }
@@ -38,6 +40,7 @@ public:
         rank(-1),
         crowding_distance(0.0),
         rare(0.0),
+        score(0.0),
         evaluated(false)
   {
     if (dimension <= 0)
