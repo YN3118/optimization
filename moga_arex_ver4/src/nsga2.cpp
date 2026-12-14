@@ -1,4 +1,4 @@
-#include "moga_arex_ver4/include/nsga2.hpp"
+#include "nsga2.hpp"
 
 bool NSGA2::dominates(const Individual &a, const Individual &b) const
 {
@@ -145,14 +145,23 @@ void NSGA2::assignCrowdingDistance(Population &population, const vector<int> &fr
 }
 
 // 珍しさを計算
-void NSGA2::assignRare(Population &population, const Parameter &param) const
+void NSGA2::assignRare(Population &population, const vector<int> &front, const Parameter &param) const
 {
+  const int front_size = static_cast<int>(front.size());
+  if (front_size == 0)
+  {
+    return;
+  }
+
   Entropy entropy;
   vector<Individual> individuals;
-  individuals.reserve(population.size());
-  individuals = population.individuals();
+  for (int index : front)
+  {
+    individuals.push_back(population.at(index));
+  }
   vector<double> Eiraw(individuals.size(), 0.0);
   vector<double> Niraw(individuals.size(), 0.0);
+
   Eiraw = entropy.calc_Eiraw(individuals, param);
   Niraw = entropy.calc_Niraw(individuals, param);
 
@@ -161,9 +170,11 @@ void NSGA2::assignRare(Population &population, const Parameter &param) const
   Niraw = minmax_Nomalize(Niraw);
 
   // EirawとNirawに重みをつけてrareに代入
-  for (int i = 0; i < population.size(); i++)
+  int i = 0;
+  for (int index : front)
   {
-    population.at(i).rare = (Eiraw[i] * param.weight) + (Niraw[i] * (1.0 - param.weight));
+    population.at(index).rare = (Eiraw[i] * param.weight) + (Niraw[i] * (1.0 - param.weight));
+    i++;
   }
 }
 
@@ -187,23 +198,31 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
   vector<vector<int>> fronts = fastNonDominatedSort(combined);
   Population next_population;
   next_population.reserve(next_population_size);
+
   for (const auto &front : fronts)
   {
+    // ランクが高いものはそのまま残す
     if (next_population.size() + static_cast<int>(front.size()) <= next_population_size)
     {
       assignCrowdingDistance(combined, front, param);
+      // assignRare(combined, front, param);
 
       for (int index : front)
       {
         next_population.push_Back(combined[index]);
       }
     }
+
+    // ランク内で珍しいものを残すようにする
     else
     {
       assignCrowdingDistance(combined, front, param);
+      assignRare(combined, front, param);
+      // assignScore(combined, front, param);
+
       vector<int> sorted_front = front;
       sort(sorted_front.begin(), sorted_front.end(), [&](int a, int b)
-           { return combined[a].crowding_distance > combined[b].crowding_distance; });
+           { return combined[a].crowding_distance + combined[a].rare > combined[b].crowding_distance + combined[b].rare; });
 
       const int remaining = next_population_size - next_population.size();
 
@@ -219,15 +238,53 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
   return next_population;
 }
 
+void NSGA2::assignScore(Population &population, const vector<int> &front, const Parameter &param) const
+{
+  vector<double> cd;
+  vector<double> rare;
+
+  for(int index : front)
+  {
+    cd.push_back(population.at(index).crowding_distance);
+    rare.push_back(population.at(index).rare);
+  }
+  minmax_Nomalize(cd);
+  minmax_Nomalize(rare);
+
+  int i = 0;
+  for(int index : front)
+  {
+    population.at(index).score = 0.5 * cd[i] + 0.5 * rare[i];
+    i++;
+  }
+}
+
 // minmax正規化
 vector<double> minmax_Nomalize(vector<double> &a)
 {
   double min = *min_element(a.begin(), a.end());
   double max = *max_element(a.begin(), a.end());
+  double epsiron = 1.0e-9; // 0除算を防ぐための小さな値
+
+  // maxが無限大のときは2番目に大きな値を使う
+  if (max == INFINITY)
+  {
+    double first = numeric_limits<double>::min();
+    double second = first;
+    for (double value : a)
+    {
+      if (value > first)
+      {
+        second = first;
+        first = value;
+      }
+    }
+    max = second;
+  }
 
   for (int i = 0; i < a.size(); i++)
   {
-    a[i] = (a[i] - min) / (max - min);
+    a[i] = (a[i] - min) / (max - min + epsiron);
   }
   return a;
 }

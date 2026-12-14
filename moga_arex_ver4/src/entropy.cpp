@@ -1,9 +1,5 @@
 #include "entropy.hpp"
 
-Entropy::Entropy()
-{
-}
-
 // コンストラクタ
 Entropy::Entropy()
 {
@@ -58,21 +54,19 @@ vector<vector<double>> Entropy::calc_Pjb(const vector<vector<double>> &y) const
     for (int i = 0; i < y.size(); i++)
     {
       int n = 0;
-      double lower = b / B;
-      double upper = (b + 1) / B;
-      for (int j = 0; j < y[i].size(); j++)
-      {
-        n = count_if(y[i].begin(), y[i].end(), [this, b, lower, upper](double x)
-                     { 
+      double lower = static_cast<double>(b) / B;
+      double upper = static_cast<double>(b + 1) / B;
+      n = count_if(y[i].begin(), y[i].end(), [this, b, lower, upper](double x)
+                   { 
                     if(b == B - 1)
                     {
                       return lower <= x && x <= upper;
                     } 
                     return lower <= x && x < upper; });
-      }
       Pjb[i][b] = static_cast<double>(n) / y[i].size();
     }
   }
+
   return Pjb;
 }
 
@@ -84,7 +78,10 @@ vector<double> Entropy::calc_nomalEntropy(vector<vector<double>> &Pjb) const
   {
     for (int b = 0; b < B; b++)
     {
-      HjS[i] += Pjb[i][b] * log(Pjb[i][b]);
+      if (Pjb[i][b] != 0)
+      {
+        HjS[i] += Pjb[i][b] * log(Pjb[i][b]);
+      }
     }
     HjS[i] = -HjS[i] / log(B);
   }
@@ -116,8 +113,7 @@ vector<double> Entropy::calc_Niraw(const vector<Individual> &individuals, const 
     {
       if (i == j)
       {
-        d[i][j] = 0;
-        break;
+        d[i][j] = 0.0;
       }
       else
       {
@@ -136,7 +132,9 @@ vector<double> Entropy::calc_Niraw(const vector<Individual> &individuals, const 
   for (int i = 0; i < d.size(); i++)
   {
     sort(d[i].begin(), d[i].end());
-    for (int j = 0; j < k; j++)
+
+    // j = 0には0(自分自身との距離)が入っている
+    for (int j = 1; j <= k; j++)
     {
       Niraw[i] += d[i][j] / k;
     }

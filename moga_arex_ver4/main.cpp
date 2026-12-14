@@ -1,12 +1,12 @@
 #include <ctime>
 
-#include "moga_arex_ver4/include/parameter.hpp"
-#include "moga_arex_ver4/include/random.hpp"
-#include "moga_arex_ver4/include/population.hpp"
-#include "moga_arex_ver4/include/evaluator.hpp"
-#include "moga_arex_ver4/include/arex.hpp"
-#include "moga_arex_ver4/include/nsga2.hpp"
-#include "moga_arex_ver4/include/csv_writer.hpp"
+#include "parameter.hpp"
+#include "random.hpp"
+#include "population.hpp"
+#include "evaluator.hpp"
+#include "arex.hpp"
+#include "nsga2.hpp"
+#include "csv_writer.hpp"
 
 int main(int argc, char *argv[])
 {

@@ -14,7 +14,9 @@ SRC := \
     src/arex.cpp \
     src/nsga2.cpp \
     src/knn.cpp \
-    src/csv_writer.cpp
+    src/csv_writer.cpp \
+    src/entropy.cpp
+
 
 
 WFG_SRC := $(wildcard third_party/WFG_Toolkit/*.cpp)
@@ -34,7 +36,7 @@ $(TARGET): $(OBJS)
 >$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
 run: $(TARGET)
->./$(TARGET) -fn WFG8 -M 2 -k 4 -l 20 -p 120 -g 15000 -s 1 -o results/WFG8/wfg8.csv
+>./$(TARGET) -fn WFG8 -M 2 -k 4 -l 20 -p 120 -g 10000 -s 1 -o results/WFG8/wfg8.csv
 
 debug: CXXFLAGS := -std=c++17 -g -O0 -Wall -Wextra -pedantic -MMD -MP
 debug: clean $(TARGET)

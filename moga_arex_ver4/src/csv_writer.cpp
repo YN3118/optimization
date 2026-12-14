@@ -105,6 +105,7 @@ void CsvWriter::writeIndividualHeader(
     file_ << ",crowding_distance";
     file_ << ",constraint_violation";
     file_ << ",evaluated";
+    file_ << ",rare";
 
     file_ << "\n";
 }
@@ -145,6 +146,7 @@ void CsvWriter::writeIndividual(int index,const Individual& individual)
     file_ << "," << individual.crowding_distance;
     file_ << "," << individual.constraint_violation;
     file_ << "," << individual.evaluated;
+    file_ << "," << individual.rare;
 
     file_ << "\n";
 }

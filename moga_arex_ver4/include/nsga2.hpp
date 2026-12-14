@@ -19,8 +19,9 @@ public:
   // 混雑距離計算
   void assignCrowdingDistance(Population &population, const vector<int> &front, const Parameter &param) const;
   // 珍しさを計算
-  void assignRare(Population &population, const Parameter &param) const;
-  
+  void assignRare(Population &population, const vector<int> &front, const Parameter &param) const;
+  // スコア計算
+  void assignScore(Population &population, const vector<int> &front, const Parameter &param) const;
   // 次世代に残す個体を選択し，集団として保存
   Population environmentalSelection(Population &combined, int next_population_size, const Parameter &param) const;
   // 優越判定

@@ -1,6 +1,6 @@
 #ifndef _PARAMETER_CPP_
 #define _PARAMETER_CPP_
-#include "moga_arex_ver4/include/parameter.hpp"
+#include "parameter.hpp"
 
 // コンストラクタ
 Parameter::Parameter()

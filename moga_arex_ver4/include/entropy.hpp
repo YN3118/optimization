@@ -19,9 +19,9 @@ private:
   int k = 5;  // k近傍
 
 public:
-  Entropy();
+
   // コンストラクタ
-  explicit Entropy();
+  Entropy();
   // エントロピー計算
   double calc_Entropy(const vector<Individual> &individuals, const Parameter &param) const;
   // 設計変数正規化
