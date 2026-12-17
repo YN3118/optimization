@@ -21,9 +21,9 @@ public:
   // 珍しさを計算
   void assignRare(Population &population, const vector<int> &front, const Parameter &param) const;
   // スコア計算
-  void assignScore(Population &population, const vector<int> &front, const Parameter &param) const;
+  void assignScore(Population &population, const vector<int> &front, const Parameter &param, const int gen) const;
   // 次世代に残す個体を選択し，集団として保存
-  Population environmentalSelection(Population &combined, int next_population_size, const Parameter &param) const;
+  Population environmentalSelection(Population &combined, int next_population_size, const Parameter &param, const int gen) const;
   // 優越判定
   bool isBetter(const Individual &a, const Individual &b) const;
 };

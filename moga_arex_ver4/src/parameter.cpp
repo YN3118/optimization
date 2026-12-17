@@ -130,7 +130,7 @@ void Parameter::calcDerived()
     dimension = k + l;
   }
   p_size = dimension + 1;
-  c_size = pop_size - p_size;
+  c_size = pop_size;
   min_value.resize(dimension);
   max_value.resize(dimension);
   learning_rate = 1.0 / (20 * dimension);

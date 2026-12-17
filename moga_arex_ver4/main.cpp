@@ -36,7 +36,8 @@ int main(int argc, char *argv[])
     population = nsga2.environmentalSelection(
         population,
         param.pop_size,
-        param);
+        param,
+        0);
 
     Population initial_population = population;
 
@@ -78,7 +79,8 @@ int main(int argc, char *argv[])
         population = nsga2.environmentalSelection(
             combined,
             param.pop_size,
-            param);
+            param,
+            gen + 1);
 
         generation_count = gen + 1;
 

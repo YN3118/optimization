@@ -188,7 +188,7 @@ bool NSGA2::isBetter(const Individual &a, const Individual &b) const
   return a.crowding_distance > b.crowding_distance;
 }
 
-Population NSGA2::environmentalSelection(Population &combined, int next_population_size, const Parameter &param) const
+Population NSGA2::environmentalSelection(Population &combined, int next_population_size, const Parameter &param, const int gen) const
 {
   if (next_population_size <= 0)
   {
@@ -218,11 +218,11 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
     {
       assignCrowdingDistance(combined, front, param);
       assignRare(combined, front, param);
-      // assignScore(combined, front, param);
+      assignScore(combined, front, param, gen);
 
       vector<int> sorted_front = front;
       sort(sorted_front.begin(), sorted_front.end(), [&](int a, int b)
-           { return combined[a].crowding_distance + combined[a].rare > combined[b].crowding_distance + combined[b].rare; });
+           { return combined[a].score > combined[b].score; });
 
       const int remaining = next_population_size - next_population.size();
 
@@ -238,23 +238,28 @@ Population NSGA2::environmentalSelection(Population &combined, int next_populati
   return next_population;
 }
 
-void NSGA2::assignScore(Population &population, const vector<int> &front, const Parameter &param) const
+void NSGA2::assignScore(Population &population, const vector<int> &front, const Parameter &param, const int gen) const
 {
   vector<double> cd;
   vector<double> rare;
 
-  for(int index : front)
+  for (int index : front)
   {
     cd.push_back(population.at(index).crowding_distance);
     rare.push_back(population.at(index).rare);
   }
+
   minmax_Nomalize(cd);
   minmax_Nomalize(rare);
 
+  // スコアの重みを計算(世代が進むにつれて混雑距離の重みが大きくなる)
+  double progress = min(1.0, static_cast<double>(gen) / 3000);
+  double weight = 0.1 + (0.7 * progress);
+
   int i = 0;
-  for(int index : front)
+  for (int index : front)
   {
-    population.at(index).score = 0.5 * cd[i] + 0.5 * rare[i];
+    population.at(index).score = (1.0 - weight) * cd[i] + (weight) * rare[i];
     i++;
   }
 }
@@ -269,9 +274,11 @@ vector<double> minmax_Nomalize(vector<double> &a)
   // maxが無限大のときは2番目に大きな値を使う
   if (max == INFINITY)
   {
+    vector<double> temp = a;
+    sort(temp.begin(), temp.end());
     double first = numeric_limits<double>::min();
     double second = first;
-    for (double value : a)
+    for (double value : temp)
     {
       if (value > first)
       {
