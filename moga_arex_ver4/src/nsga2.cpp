@@ -185,7 +185,7 @@ bool NSGA2::isBetter(const Individual &a, const Individual &b) const
     return a.rank < b.rank;
   }
 
-  return a.crowding_distance > b.crowding_distance;
+  return a.score > b.score;
 }
 
 Population NSGA2::environmentalSelection(Population &combined, int next_population_size, const Parameter &param, const int gen) const
@@ -259,7 +259,7 @@ void NSGA2::assignScore(Population &population, const vector<int> &front, const 
   int i = 0;
   for (int index : front)
   {
-    population.at(index).score = (1.0 - weight) * cd[i] + (weight) * rare[i];
+    population.at(index).score = weight * cd[i] + (1.0 - weight) * rare[i];
     i++;
   }
 }

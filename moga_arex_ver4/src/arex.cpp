@@ -39,7 +39,7 @@ Population AREX::generateOffspring(const Population &population, const Parameter
 
   vector<int> parent_indices = selectParentIndices(population.size(), random);
   vector<Individual> parents = extractParents(population, parent_indices, random, param);
-  // parents = normalize_Parents(parents, param);
+  normalize_Parents(parents, param);
   vector<double> centroid = computeCentroid(parents, param.dimension);
   vector<double> descent_center = computeDescentCenter(parents, param.dimension);
 
@@ -51,7 +51,7 @@ Population AREX::generateOffspring(const Population &population, const Parameter
   for (int i = 0; i < child_count_; i++)
   {
     Individual child = generateChild(descent_center, deviations, param, random);
-    // revert_Child(child, param); // もとの範囲に戻す
+    revert_Child(child, param); // もとの範囲に戻す
     repairBounds(child, param);
     evaluator.evaluate(child, param);
     offspring.push_Back(move(child));
@@ -86,106 +86,99 @@ vector<Individual> AREX::extractParents(const Population &population, const vect
 {
   vector<Individual> parents;
   parents.reserve(param.p_size);
-  // if (population[population.size() - 1].rank == 0)
-  // {
-  //   parents.resize(param.p_size);
-  //   // 端からランダム選択
-  //   // int target = random.uniformInt(0, 1);
-  //   // parents = findKNearestIndividuals(population, target, param.p_size);
+  if (population[population.size() - 1].rank == 0)
+  {
+    parents.resize(param.p_size);
+    // 端からランダム選択
+    // int target = random.uniformInt(0, 1);
+    // parents = findKNearestIndividuals(population, target, param.p_size);
 
-  //   // ルーレット選択
-  //   // 前処理(∞の次に大きい混雑距離を求める)
-  //   vector<double> temp_cd(population.size(), 0.0);
-  //   for (int i = 0; i < population.size(); i++)
-  //   {
-  //     if (population[i].crowding_distance == INFINITY)
-  //     {
-  //       temp_cd[i] = -1.0;
-  //     }
-  //     else
-  //     {
-  //       temp_cd[i] = population[i].crowding_distance;
-  //     }
-  //   }
-  //   auto temp_max = max_element(temp_cd.begin(), temp_cd.end()); // 無限大を除いた中の最大値を取得(これはイテレータ)
+    // ルーレット選択
+    // 前処理(∞の次に大きい混雑距離を求める)
+    vector<double> temp_cd(population.size(), 0.0);
+    for (int i = 0; i < population.size(); i++)
+    {
+      if (population[i].crowding_distance == INFINITY)
+      {
+        temp_cd[i] = -1.0;
+      }
+      else
+      {
+        temp_cd[i] = population[i].crowding_distance;
+      }
+    }
+    auto temp_max = max_element(temp_cd.begin(), temp_cd.end()); // 無限大を除いた中の最大値を取得(これはイテレータ)
 
-  //   double sum_cd = 0.0;
-  //   double temp = 0.0;
-  //   int target = 0;
-  //   for (int i = 0; i < population.size(); i++)
-  //   {
-  //     // 混雑距離の和を計算
-  //     if (population[i].crowding_distance == INFINITY)
-  //     {
-  //       sum_cd += *temp_max; // イテレータの要素を加算
-  //     }
-  //     else
-  //     {
-  //       sum_cd += population[i].crowding_distance;
-  //     }
-  //   }
-  //   double roullete = random.uniformReal(0.0, sum_cd); // ルーレットの乱数を生成
-  //   for (int i = 0; i < population.size(); i++)
-  //   {
-  //     if (population[i].crowding_distance == INFINITY)
-  //     {
-  //       temp += *temp_max;
-  //     }
-  //     else
-  //     {
-  //       temp += population[i].crowding_distance;
-  //     }
-  //     if (roullete < temp)
-  //     {
-  //       target = i;
-  //       cout << "target = " << i << endl;
-  //       break;
-  //     }
-  //   }
-  //   parents = findKNearestIndividuals(population, param, target, param.p_size);
-  // }
-  // else
-  // {
-  //   for (int index : parent_indices)
-  //   {
-  //     parents.push_back(population.at(index));
-  //   }
-  // }
-
+    double sum_cd = 0.0;
+    double temp = 0.0;
+    int target = 0;
+    for (int i = 0; i < population.size(); i++)
+    {
+      // 混雑距離の和を計算
+      if (population[i].crowding_distance == INFINITY)
+      {
+        sum_cd += *temp_max; // イテレータの要素を加算
+      }
+      else
+      {
+        sum_cd += population[i].crowding_distance;
+      }
+    }
+    double roullete = random.uniformReal(0.0, sum_cd); // ルーレットの乱数を生成
+    for (int i = 0; i < population.size(); i++)
+    {
+      if (population[i].crowding_distance == INFINITY)
+      {
+        temp += *temp_max;
+      }
+      else
+      {
+        temp += population[i].crowding_distance;
+      }
+      if (roullete < temp)
+      {
+        target = i;
+        cout << "target = " << i << endl;
+        break;
+      }
+    }
+    parents = findKNearestIndividuals(population, param, target, param.p_size);
+  }
+  else
+  {
     for (int index : parent_indices)
     {
       parents.push_back(population.at(index));
     }
+  }
+
+    // for (int index : parent_indices)
+    // {
+    //   parents.push_back(population.at(index));
+    // }
 
   return parents;
 }
 
 // 親個体の設計変数を0~1に正規化
-vector<Individual> AREX::normalize_Parents(const vector<Individual> &parents, const Parameter &param) const
+void AREX::normalize_Parents(vector<Individual> &parents, const Parameter &param) const
 {
-  vector<Individual> normalize_parents;
-  normalize_parents.reserve(parents.size());
-  normalize_parents = parents;
-
   for (int i = 0; i < parents.size(); i++)
   {
     for (int d = 0; d < param.dimension; d++)
     {
-      normalize_parents[i].x[d] = (parents[i].x[d] - param.min_value[d]) / (param.max_value[d] - param.min_value[d]);
+      parents[i].x[d] = (parents[i].x[d] - param.min_value[d]) / (param.max_value[d] - param.min_value[d]);
     }
   }
-  return normalize_parents;
 }
 
 // 生成した子個体をもとの範囲に戻す
-Individual AREX::revert_Child(const Individual &child, const Parameter &param) const
+void AREX::revert_Child(Individual &child, const Parameter &param) const
 {
-  Individual revert_child = child;
   for (int d = 0; d < param.dimension; d++)
   {
-    revert_child.x[d] = child.x[d] * (param.max_value[d] - param.min_value[d]) + param.min_value[d];
+    child.x[d] = child.x[d] * (param.max_value[d] - param.min_value[d]) + param.min_value[d];
   }
-  return revert_child;
 }
 
 // 重心計算

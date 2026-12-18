@@ -127,7 +127,7 @@ public:
     }
 
     os << " | rank: " << rank;
-    os << " | crowding: " << crowding_distance;
+    os << " | score: " << score;
     os << " | violation: " << constraint_violation;
     os << " | evaluated: " << evaluated;
     os << "\n";
@@ -140,9 +140,9 @@ public:
       return rank < other.rank;
     }
 
-    if (crowding_distance != other.crowding_distance)
+    if (score != other.score)
     {
-      return crowding_distance > other.crowding_distance;
+      return score > other.score;
     }
 
     if (!f.empty() && !other.f.empty())
